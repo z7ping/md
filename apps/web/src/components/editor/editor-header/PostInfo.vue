@@ -187,7 +187,7 @@ function prePost() {
   }
 
   const markdown = editor.value?.state.doc.toString() ?? ``
-  const draft = extractPublishDraft(output.value, markdown)
+  const draft = extractPublishDraft(renderStore.getNativeOutput(), markdown)
   form.value = {
     ...draft,
     content: output.value,
