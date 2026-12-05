@@ -17,6 +17,7 @@ export interface RenderOptions {
 /** Markdown rendering, HTML output, and heading extraction. */
 export const useRenderStore = defineStore(`render`, () => {
   const output = ref(``)
+  let nativeOutput = ``
   const hostRenderError = ref<string | null>(null)
   const hostExtension = createHostRenderExtension()
 
@@ -157,6 +158,7 @@ export const useRenderStore = defineStore(`render`, () => {
     readingTime.minutes = Math.ceil(readingTimeResult.minutes)
 
     const nativeHtml = extractTitles(postProcessHtml(baseHtml, readingTimeResult, renderer))
+    nativeOutput = nativeHtml
     try {
       output.value = hostExtension.apply({ html: nativeHtml, markdown: content, themeMode })
       hostRenderError.value = null
@@ -187,7 +189,7 @@ export const useRenderStore = defineStore(`render`, () => {
   }
 
   function getHostRenderState() {
-    return { active: hostExtension.active, error: hostRenderError.value }
+    return { active: hostExtension.active, error: hostRenderError.value, revision: hostExtension.revision }
   }
 
   function flushPendingRender() {
@@ -232,5 +234,6 @@ export const useRenderStore = defineStore(`render`, () => {
     setHostRenderTransform,
     refreshHostRender,
     getHostRenderState,
+    getNativeOutput: () => nativeOutput,
   }
 })
