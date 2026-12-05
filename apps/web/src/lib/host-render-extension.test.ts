@@ -48,7 +48,7 @@ function windowFixture(path = '/md-wechat/editor/', sameOrigin = true, standalon
   const target = { location: { origin, pathname: path }, parent }
   if (standalone)
     target.parent = target
-  const actions = { setTransform: vi.fn(), refresh: vi.fn(), getState: vi.fn(() => ({ active: false, error: null })) }
+  const actions = { setTransform: vi.fn(), refresh: vi.fn(), getState: vi.fn(() => ({ active: false, error: null, revision: 0 })) }
   return { target: target as unknown as Window, parent: parent as unknown as Window, actions }
 }
 
@@ -72,7 +72,7 @@ describe('host render bridge', () => {
     expect(actions.setTransform).toHaveBeenCalledWith(transform)
     api.refresh(parent)
     expect(actions.refresh).toHaveBeenCalledTimes(1)
-    expect(api.getState(parent)).toEqual({ active: false, error: null })
+    expect(api.getState(parent)).toEqual({ active: false, error: null, revision: 0 })
     expect(() => api.setTransform({} as Window, transform)).toThrow()
     api.setTransform(parent, null)
     expect(actions.setTransform).toHaveBeenLastCalledWith(null)
