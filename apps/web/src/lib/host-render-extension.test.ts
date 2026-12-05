@@ -1,3 +1,4 @@
+import type { HostRenderInput } from './host-render-extension'
 import { describe, expect, it, vi } from 'vitest'
 import { createHostRenderExtension, installHostRenderBridge } from './host-render-extension'
 
@@ -19,7 +20,7 @@ describe('host render extension', () => {
 
   it('runs once against each fresh native render and passes the full source and theme', () => {
     const extension = createHostRenderExtension()
-    const transform = vi.fn(({ html }) => '<section>' + html + '</section>')
+    const transform = vi.fn(({ html }: Readonly<HostRenderInput>) => '<section>' + html + '</section>')
     extension.set(transform)
     expect(extension.apply(input)).toBe('<section><h1>Hello</h1></section>')
     const dark = { ...input, html: '<p>New</p>', markdown: 'New', themeMode: 'dark' as const }
@@ -58,7 +59,7 @@ describe('host render bridge', () => {
       ['/md-wechat/editor/', true, true],
       ['/editor/', true, false],
     ] as const) {
-      const { target, actions } = windowFixture(...args)
+      const { target, actions } = windowFixture(args[0], args[1], args[2])
       expect(installHostRenderBridge(target, actions)).toBe(false)
       expect('doocsMdHostRender' in target).toBe(false)
     }
