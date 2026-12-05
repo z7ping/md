@@ -5,6 +5,8 @@ import { detectInitialLocale, normalizeLocale } from '@/i18n/detect'
 import { setAppI18n, setupI18n } from '@/i18n/index'
 import { initStorage } from '@/storage'
 import { useLocaleStore } from '@/stores/locale'
+import { useRenderStore } from '@/stores/render'
+import { installHostRenderBridge } from './lib/host-render-extension'
 
 import AppRoot from './App.vue'
 import { scheduleInitialLoaderFallback } from './lib/bootstrap/dismiss-initial-loader'
@@ -43,6 +45,12 @@ export async function bootstrap(): Promise<void> {
   app.use(createPinia())
   useLocaleStore()
   installHostLocaleBridge()
+  const renderStore = useRenderStore()
+  installHostRenderBridge(window, {
+    setTransform: renderStore.setHostRenderTransform,
+    refresh: renderStore.refreshHostRender,
+    getState: renderStore.getHostRenderState,
+  })
   app.mount(`#app`)
   scheduleInitialLoaderFallback()
 }
