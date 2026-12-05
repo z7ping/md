@@ -60,7 +60,8 @@ export async function processClipboardContent(primaryColor: string) {
   const wechatThemeMode = `light` as const
   const rerenderForLight = uiStore.isDark
 
-  if (rerenderForLight)
+  const hostState = renderStore.getHostRenderState()
+  if (rerenderForLight || hostState.active)
     renderStore.render(content, { themeMode: wechatThemeMode, force: true })
 
   try {
@@ -122,6 +123,9 @@ export async function processClipboardContent(primaryColor: string) {
     prepareMathFormulasForWeChat(clipboardDiv)
     applyWeChatStructureFixes(clipboardDiv)
 
+    if (hostState.active && (editorStore.getContent() !== content || renderStore.getHostRenderState().revision !== hostState.revision || renderStore.hostRenderError))
+      throw new Error('Host-rendered article changed while preparing the clipboard; retry copy')
+
     return {
       html: clipboardDiv.innerHTML,
       plainText: clipboardDiv.textContent || ``,
@@ -130,6 +134,6 @@ export async function processClipboardContent(primaryColor: string) {
   }
   finally {
     if (rerenderForLight)
-      renderStore.render(content, { themeMode: `dark`, force: true })
+      renderStore.render(editorStore.getContent(), { themeMode: `dark`, force: true })
   }
 }
