@@ -36,13 +36,13 @@ export interface HostRenderBridgeV1 {
   readonly version: 1
   setTransform(owner: Window, transform: HostRenderTransform | null): void
   refresh(owner: Window): void
-  getState(owner: Window): { active: boolean, error: string | null }
+  getState(owner: Window): { active: boolean, error: string | null, revision: number }
 }
 
 export function installHostRenderBridge(target: Window, actions: {
   setTransform: (transform: HostRenderTransform | null) => void
   refresh: () => void
-  getState: () => { active: boolean, error: string | null }
+  getState: () => { active: boolean, error: string | null, revision: number }
 }): boolean {
   // Standalone web editor and other embedded contexts remain unchanged.
   if (target.parent === target || !/^\/md-wechat\/editor\/?$/.test(target.location.pathname))
