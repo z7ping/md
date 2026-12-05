@@ -1,4 +1,6 @@
 import type { RendererAPI } from '@md/shared/types'
+import type { HostRenderTransform } from '@/lib/host-render-extension'
+import { createHostRenderExtension } from '@/lib/host-render-extension'
 import { postProcessHtml, renderMarkdown } from '@md/core/utils'
 import { t } from '@/i18n/translate'
 import { resolveAssetUrl } from '@/services/emoji/urlResolver'
@@ -15,6 +17,8 @@ export interface RenderOptions {
 /** Markdown rendering, HTML output, and heading extraction. */
 export const useRenderStore = defineStore(`render`, () => {
   const output = ref(``)
+  const hostRenderError = ref<string | null>(null)
+  const hostExtension = createHostRenderExtension()
 
   const readingTime = reactive({
     chars: 0,
@@ -84,6 +88,7 @@ export const useRenderStore = defineStore(`render`, () => {
   ): string {
     return [
       themeMode,
+      String(hostExtension.revision),
       themeStore.isCiteStatus ? `1` : `0`,
       themeStore.legend,
       themeStore.isCountStatus ? `1` : `0`,
@@ -151,12 +156,38 @@ export const useRenderStore = defineStore(`render`, () => {
     readingTime.words = readingTimeResult.words
     readingTime.minutes = Math.ceil(readingTimeResult.minutes)
 
-    output.value = extractTitles(postProcessHtml(baseHtml, readingTimeResult, renderer))
+    const nativeHtml = extractTitles(postProcessHtml(baseHtml, readingTimeResult, renderer))
+    try {
+      output.value = hostExtension.apply({ html: nativeHtml, markdown: content, themeMode })
+      hostRenderError.value = null
+    }
+    catch (error) {
+      // Never quietly copy or publish the native article when the host requested
+      // an extension that failed. Keep the editable Markdown intact.
+      output.value = ``
+      hostRenderError.value = error instanceof Error ? error.message : String(error)
+      console.error(`[host render extension] failed`, error)
+    }
 
     lastContent = content
     lastOptionsFingerprint = optionsFingerprint
 
     return output.value
+  }
+
+  function setHostRenderTransform(transform: HostRenderTransform | null) {
+    hostExtension.set(transform)
+    if (renderer)
+      render(lastContent, { force: true })
+  }
+
+  function refreshHostRender() {
+    if (renderer)
+      render(lastContent, { force: true })
+  }
+
+  function getHostRenderState() {
+    return { active: hostExtension.active, error: hostRenderError.value }
   }
 
   function flushPendingRender() {
@@ -190,6 +221,7 @@ export const useRenderStore = defineStore(`render`, () => {
   return {
     // State
     output,
+    hostRenderError,
     readingTime,
     titleList,
 
@@ -197,5 +229,8 @@ export const useRenderStore = defineStore(`render`, () => {
     initRendererInstance,
     getRenderer,
     render,
+    setHostRenderTransform,
+    refreshHostRender,
+    getHostRenderState,
   }
 })
