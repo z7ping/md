@@ -63,9 +63,12 @@ export async function processClipboardContent(primaryColor: string) {
   if (rerenderForLight)
     renderStore.render(content, { themeMode: wechatThemeMode, force: true })
 
-  const previewReady = await waitForPreviewReady(undefined, { themeMode: wechatThemeMode })
-
   try {
+    if (renderStore.hostRenderError)
+      throw new Error(renderStore.hostRenderError)
+    const previewReady = await waitForPreviewReady(undefined, { themeMode: wechatThemeMode })
+    if (renderStore.hostRenderError)
+      throw new Error(renderStore.hostRenderError)
     const clipboardDiv = outputElement.cloneNode(true) as HTMLElement
     stripUnresolvedAsyncPlaceholders(clipboardDiv)
     prepareDiagramSvgsForWeChat(clipboardDiv)
