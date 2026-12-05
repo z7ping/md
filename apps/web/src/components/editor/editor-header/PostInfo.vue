@@ -17,7 +17,7 @@ const editorStore = useEditorStore()
 const { editor } = storeToRefs(editorStore)
 
 const renderStore = useRenderStore()
-const { output } = storeToRefs(renderStore)
+const { output, hostRenderError } = storeToRefs(renderStore)
 
 const uiStore = useUIStore()
 const { isMobile } = storeToRefs(uiStore)
@@ -93,7 +93,7 @@ const form = ref<Post>({
   accounts: [] as PostAccount[],
 })
 
-const allowPost = computed(() => extensionInstalled.value && allAccounts.value.some(a => a.checked && isSignedInAccount(a)))
+const allowPost = computed(() => !hostRenderError.value && extensionInstalled.value && allAccounts.value.some(a => a.checked && isSignedInAccount(a)))
 
 const platformCategories = [
   {
@@ -405,6 +405,18 @@ async function getAccounts(): Promise<void> {
 }
 
 function post() {
+  if (hostRenderError.value)
+    return
+  // Preserve user-confirmed title/summary/cover; refresh content at submission
+  // so the task cannot reuse the HTML captured before a host template change.
+  if (renderStore.getHostRenderState().active) {
+    const markdown = editor.value?.state.doc.toString() ?? ``
+    renderStore.render(markdown, { force: true })
+    if (hostRenderError.value || !output.value.trim())
+      return
+    form.value.content = output.value
+    form.value.markdown = markdown
+  }
   form.value.accounts = allAccounts.value.filter(a => a.checked && isSignedInAccount(a))
   postTaskDialogVisible.value = true
   dialogVisible.value = false
@@ -562,7 +574,7 @@ onBeforeMount(() => {
   <div v-bind="$attrs">
     <Dialog v-model:open="dialogVisible" @update:open="onUpdate">
       <DialogTrigger>
-        <Button v-if="!isMobile" variant="outline" class="h-9">
+        <Button v-if="!isMobile" :disabled="!!hostRenderError" :title="hostRenderError ?? undefined" variant="outline" class="h-9">
           {{ t('postInfo.publish') }}
         </Button>
       </DialogTrigger>
@@ -577,6 +589,10 @@ onBeforeMount(() => {
           </DialogDescription>
         </DialogHeader>
         <div class="flex-1 overflow-y-auto p-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-4">
+          <Alert v-if="hostRenderError">
+            <Info class="h-4 w-4" />
+            <AlertDescription>{{ hostRenderError }}</AlertDescription>
+          </Alert>
           <Alert v-if="!extensionInstalled">
             <Info class="h-4 w-4" />
             <AlertTitle>{{ t('postInfo.extensionMissingTitle') }}</AlertTitle>
